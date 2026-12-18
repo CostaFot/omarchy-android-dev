@@ -1,13 +1,15 @@
 # Publishing to the Omarchy plugin marketplace
 
-Written 2026-09-08. Status: **resubmitted as `costafot.omarchy-android-dev`
-in #18888; the maintainer's two findings on 2.0.0 are answered in 2.0.1,
-waiting on a maintainer again** (board issues COS-378, COS-379), after the first
-listing was delisted on 14–16 December 2026. The first listing,
-`costafot.android-dev` from #5546 at `91acdb8` (v1.13.0), was removed in the
-marketplace's QA sweep and that id is retired for good; 2.0.0 is the
-plugin as `costafot.omarchy-android-dev` and goes in as a new submission (see the
-Submission log at the end). This mirrors what was done for `costafot.markets`
+Written 2026-09-08. Status: **listed and verified as
+`costafot.omarchy-android-dev`** at
+https://plugins.omarchy.org/plugin.html?id=costafot.omarchy-android-dev,
+from #18888 at `cd2eb40` (v2.0.1), with a maintainer's manual-setup
+override: the listing reads "Manual setup" and shows no install command
+(see the Submission log at the end). The first listing,
+`costafot.android-dev` from #5546 at `91acdb8` (v1.13.0), was removed in
+the marketplace's QA sweep of 14–16 December 2026 and that id is retired
+for good; 2.0.0 is the plugin under the new id, filed as a new
+submission. This mirrors what was done for `costafot.markets`
 (`~/Work/omarchy-markets/PUBLISHING.md`, the short version) and
 `costafot.clippy` (`~/Work/omarchy-inappropriate-clippy/PUBLISHING.md`,
 the long one, with the form's fields and the prior art).
@@ -251,3 +253,17 @@ the tests, and a release reaches `main` before 90 days pass without one.
   validation passed (Android Dev 2.0.1, ready for listing review), the
   baseline `review-required` with the same capability; `needs-fixes` came
   off. The review is the maintainer's again.
+- 2026-12-18 20:39 UTC: HANCORE-linux labelled #18888 `manual-setup` and
+  `approved-and-verified`. At 20:41 the publication bot posted *Published
+  and verified Android Dev* at
+  https://omarchyplugins.com/plugin.html?id=costafot.omarchy-android-dev
+  (it redirects to `plugins.omarchy.org`), verification method
+  `maintainer-reviewed`, which applies to that snapshot (`cd2eb40`,
+  v2.0.1) and is not a security audit, labelled it `listed` and closed it
+  at 20:42. `manual-setup` reads "Standard install cannot produce a
+  functioning plugin": the catalog lists it as "Manual setup" with
+  `installAvailable: false` and no `omarchy plugin add` command. The
+  verify form has a standard-installation request that takes the override
+  off (`VERIFICATION.md` in the marketplace repo); none filed. The README
+  links the listing again, on `next`, so it ships with the next release
+  (COS-379).

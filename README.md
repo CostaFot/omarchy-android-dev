@@ -10,6 +10,8 @@ This first started as a port of another app I made for Windows -- [ADB Extension
 omarchy plugin add https://github.com/CostaFot/omarchy-android-dev --enable
 ```
 
+It's also on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=costafot.omarchy-android-dev).
+
 Had it before 2.0.0? The id changed, see [Coming from costafot.android-dev](#coming-from-costafotandroid-dev).
 
 Setting it up from a coding agent? See [From a coding agent](#from-a-coding-agent) at the end.

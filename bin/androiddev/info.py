@@ -363,6 +363,6 @@ def sections(raw):
 
 
 def read_all(adb, serial):
-    raw = parse_read(adb.shell(serial, READ_SCRIPT, timeout=READ_TIMEOUT).text)
+    raw = parse_read(adb.shell_script(serial, READ_SCRIPT, timeout=READ_TIMEOUT).text)
     info = sections(raw)
     return {"info": info, "api": info["android"]["api"] or 0}

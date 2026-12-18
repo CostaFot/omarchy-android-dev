@@ -8,11 +8,17 @@ checked for a PNG signature before the file is published.
 Recordings: `adb shell screenrecord` writes an mp4 on the device while
 this helper waits; a SIGINT or SIGTERM (Ctrl-C, or the service's
 `record stop`) ends the adb client (SIGTERM), adbd hangs up the shell,
-screenrecord finishes the file, and the helper pulls it to the recording directory
-(the same rule as omarchy-capture-screenrecording), removes the device
-copy and notifies. Verified 2026-09-05 on the API 37 emulator: the file
-stopped growing within half a second of the SIGINT with the `moov` atom
-in place, the same shape as a `--time-limit` run.
+screenrecord finishes the file, and the helper copies it to the recording
+directory (the same rule as omarchy-capture-screenrecording), removes the
+device copy and notifies. Verified 2026-09-05 on the API 37 emulator: the
+file stopped growing within half a second of the SIGINT with the `moov`
+atom in place, the same shape as a `--time-limit` run.
+
+The copy is `adb exec-out cat` into a new file the helper writes itself,
+capped at 1 GiB (`fmt.CAP_RECORDING`): a device file reported larger is
+not copied, a stream that passes the cap is stopped there, and the partial
+file is removed. Either way the recording stays on the device, named in
+the error.
 """
 
 import os
@@ -23,7 +29,7 @@ import threading
 import time
 
 from . import fmt, notify
-from .adb import AdbError, _pump, die_with_parent
+from .adb import AdbError, _pump, device_command, die_with_parent
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _XDG_LINE = re.compile(r'^\s*(XDG_[A-Z_]+_DIR)\s*=\s*"?([^"\n]*)"?\s*$')
@@ -152,6 +158,7 @@ def screenshot(adb, serial, settings, device_label=None):
 
 DEVICE_RECORD_DIR = "/sdcard"
 SETTLE_SECONDS = 5.0
+COPY_TIMEOUT = 120
 
 
 def device_file_size(adb, serial, path):
@@ -181,6 +188,41 @@ def wait_for_file(adb, serial, path, budget=SETTLE_SECONDS):
         last = size
         time.sleep(0.25)
     return last
+
+
+def _remove(path):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def copy_recording(adb, serial, device_path, size_on_device, directory, stamp, cap=fmt.CAP_RECORDING):
+    """The device file into `<directory>/android-<stamp>.mp4`, through
+    `adb exec-out cat` (`Adb.copy_out`), never more than `cap` bytes on the
+    host. A device size over `cap` refuses before any file is made; a
+    stream that passes `cap`, a failed write, or a byte count that matches
+    neither the settled size nor a fresh `stat` (exec-out returns the
+    device's `cat: …` error as data and no exit status) removes the new
+    file. The device copy is left in place and named. Returns (path, size)."""
+    if size_on_device > cap:
+        raise AdbError("too_much_output", f"The recording is {fmt.size_text(size_on_device)} on the device, over the "
+                       f"{fmt.size_text(cap)} the helper copies; it is still at {device_path}")
+    fd, path = _fresh_path(directory, f"android-{stamp}", ".mp4")
+    try:
+        try:
+            written = adb.copy_out(serial, ["cat", device_path], fd, cap, timeout=COPY_TIMEOUT)
+        finally:
+            os.close(fd)
+        if written != size_on_device and written != device_file_size(adb, serial, device_path):
+            raise AdbError("adb_failed", f"{fmt.size_text(written)} arrived of the {fmt.size_text(size_on_device)} on the device")
+    except AdbError as e:
+        _remove(path)
+        raise AdbError(e.code, f"Could not copy the recording: {e.message}; it is still at {device_path}", e.stderr) from e
+    except BaseException:
+        _remove(path)
+        raise
+    return path, written
 
 
 # The one recording this helper runs: `stopping` once SIGINT or SIGTERM
@@ -227,7 +269,7 @@ def record(adb, serial, settings, emit, device_label=None):
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
     device_path = f"{DEVICE_RECORD_DIR}/omarchy-android-dev-{stamp}.mp4"
     stopping = _session
-    proc = adb.popen(["shell", "screenrecord", device_path], serial=serial)
+    proc = adb.popen(["shell", *device_command("screenrecord", device_path)], serial=serial)
     _session["proc"] = proc
     started = time.time()
     if stopping["stopping"]:
@@ -270,20 +312,7 @@ def record(adb, serial, settings, emit, device_label=None):
     size_on_device = wait_for_file(adb, serial, device_path)
     if not size_on_device:
         raise AdbError("adb_failed", "screenrecord left no file on the device" + (f": {stderr or stdout}" if stderr or stdout else ""), stderr)
-    fd, path = _fresh_path(directory, f"android-{stamp}", ".mp4")
-    os.close(fd)
-    try:
-        adb.run(["pull", device_path, path], serial=serial, timeout=120)
-    except AdbError as e:
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
-        raise AdbError(e.code, f"Could not pull the recording: {e.message}", e.stderr) from e
-    try:
-        size = os.path.getsize(path)
-    except OSError:
-        size = 0
+    path, size = copy_recording(adb, serial, device_path, size_on_device, directory, stamp)
     warning = None
     try:
         adb.shell(serial, "rm", "-f", device_path, timeout=10)

@@ -61,6 +61,18 @@ sys.exit(0)
 PNG_HEX = "89504e470d0a1a0a" + "49484452" + "78" * 100
 
 
+def device_words(argv):
+    """What the device's `sh -c` makes of an adb call: the arguments after
+    `shell` or `exec-out`, joined with spaces as adb joins them, then split
+    by a real POSIX sh (the host's; single quotes read the same on the
+    device's mksh). Every test string is harmless should a quote go missing:
+    an injection shows up as a word list that differs, not as a deed."""
+    verb = next(v for v in ("shell", "exec-out") if v in argv)
+    line = " ".join(argv[argv.index(verb) + 1:])
+    out = subprocess.run(["/bin/sh", "-c", "printf '%s\\0' " + line], capture_output=True, check=True).stdout
+    return out.decode("utf-8").split("\0")[:-1]
+
+
 def fixture(name):
     with open(os.path.join(FIXTURES, name), "r", encoding="utf-8") as f:
         return f.read()

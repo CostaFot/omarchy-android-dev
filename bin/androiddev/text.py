@@ -3,8 +3,6 @@
 else is refused with a plain message rather than typed wrong. The
 clipboard comes from `wl-paste --no-newline`."""
 
-import shlex
-
 from . import fmt
 from .adb import AdbError, run_bounded
 from .notify import wl_paste_path
@@ -29,10 +27,10 @@ def check(text):
 
 
 def encode(text):
-    """What goes after `input text` on the device shell: spaces as `%s`
-    (input's own escape), then quoted for the remote shell, which parses
-    the joined arguments before `input` sees them."""
-    return shlex.quote(text.replace(" ", "%s"))
+    """What `input text` gets: spaces as `%s` (input's own escape). The
+    quoting for the device's shell, which parses the joined arguments
+    before `input` sees them, is `Adb.shell`'s, as for every argument."""
+    return text.replace(" ", "%s")
 
 
 def send(adb, serial, text, source="text"):

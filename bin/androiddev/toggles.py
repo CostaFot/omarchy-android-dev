@@ -110,7 +110,7 @@ def api_level(raw):
 
 
 def read_all(adb, serial):
-    raw = parse_read(adb.shell(serial, READ_SCRIPT).text)
+    raw = parse_read(adb.shell_script(serial, READ_SCRIPT).text)
     return {"toggles": states(raw), "api": api_level(raw)}
 
 

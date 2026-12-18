@@ -1,11 +1,19 @@
 """Finding adb and running it.
 
 Every adb invocation in the plugin goes through `Adb.run`: an absolute
-binary, an argv list (never a shell string), `-s SERIAL` on every device
-command, a deadline, and a byte cap enforced where the bytes are produced.
-A child that outruns the cap is killed and the read is reported as
-`too_much_output`, never parsed. A child that outruns the deadline is
-terminated, then killed, and reported as `timeout`.
+binary, an argv list (never a shell string on the host), `-s SERIAL` on
+every device command, a deadline, and a byte cap enforced where the bytes
+are produced. A child that outruns the cap is killed and the read is
+reported as `too_much_output`, never parsed. A child that outruns the
+deadline is terminated, then killed, and reported as `timeout`.
+
+The device end is a shell: `adb shell` and `adb exec-out` join their
+arguments with spaces into one command line, and adbd runs that line with
+`sh -c`. So `Adb.shell` and `Adb.copy_out` quote every argument for the
+device's shell (`device_command`), and the device command gets each one
+as a single argument, whatever characters it holds. The fixed scripts the
+helper reads a page with go through `Adb.shell_script`, unquoted, and are
+module constants with nothing from a device or the user in them.
 
 Resolution order (Decisions table): the `adbPath` setting, then
 $ANDROID_HOME / $ANDROID_SDK_ROOT `/platform-tools/adb`, then
@@ -17,6 +25,8 @@ not executable means "no adb", so `no_adb` paths can be tested too).
 import errno
 import fcntl
 import os
+import select
+import shlex
 import shutil
 import socket
 import subprocess
@@ -259,6 +269,100 @@ def run_bounded(argv, timeout=DEFAULT_TIMEOUT, cap=fmt.CAP_DEFAULT, stdin=None, 
     return result
 
 
+def remote_quote(arg):
+    """One argument as the device's shell has to read it: in POSIX single
+    quotes when it holds anything but letters, digits and `_@%+=:,./-`
+    (`shlex.quote`; the device's mksh reads `'…'` and `'"'"'` the same way).
+    A pasted URL's `&`, `;`, `$(…)`, backquotes and quotes are then data."""
+    return shlex.quote(str(arg))
+
+
+def device_command(*cmd):
+    """The arguments after `shell` or `exec-out`, each quoted for the
+    device's shell, so that `sh -c` there splits the joined line back into
+    exactly these arguments."""
+    return [remote_quote(a) for a in cmd]
+
+
+def _write_all(fd, data):
+    view = memoryview(data)
+    while view:
+        n = os.write(fd, view)
+        view = view[n:]
+
+
+def run_to_file(argv, fd, cap, timeout=DEFAULT_TIMEOUT):
+    """run_bounded for a large binary stdout: the bytes go to the open file
+    `fd` as they arrive, never held in memory, and at most `cap` of them.
+    A chunk that would take the file past `cap` is not written: the child
+    is killed and AdbError(too_much_output) raised. A failed write (a full
+    disk) kills the child too and is AdbError(internal). The caller removes
+    the partial file on any error. Returns (Result with empty stdout, bytes
+    written)."""
+    started = time.monotonic()
+    _debug("run " + " ".join(argv) + " > file")
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+    except OSError as e:
+        raise AdbError("no_adb", f"Cannot start {argv[0]}: {e.strerror}") from e
+    err = {"data": bytearray(), "truncated": False}
+    t_err = threading.Thread(target=_pump, args=(proc.stderr, fmt.CAP_STDERR, err, proc), daemon=True)
+    t_err.start()
+    src = proc.stdout.fileno()
+    written = 0
+    over = timed_out = False
+    write_error = None
+    deadline = None if timeout is None else started + timeout
+    try:
+        while True:
+            wait = None if deadline is None else deadline - time.monotonic()
+            if wait is not None and wait <= 0:
+                timed_out = True
+                break
+            ready, _, _ = select.select([src], [], [], wait)
+            if not ready:
+                continue
+            chunk = os.read(src, 65536)
+            if not chunk:
+                break
+            if written + len(chunk) > cap:
+                over = True
+                break
+            try:
+                _write_all(fd, chunk)
+            except OSError as e:
+                write_error = e
+                break
+            written += len(chunk)
+        if over or timed_out or write_error:
+            _kill(proc)
+        else:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                _kill(proc)
+    except BaseException:
+        _kill(proc)
+        raise
+    finally:
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
+    t_err.join(timeout=2)
+    stderr = fmt.clean(bytes(err["data"]).decode("utf-8", errors="replace").strip(), 4096)
+    _debug(f"exit {proc.returncode} in {time.monotonic() - started:.2f}s, {written} bytes written"
+           + (" OVER THE CAP" if over else "") + (" TIMEOUT" if timed_out else ""))
+    if over:
+        raise AdbError("too_much_output", f"{os.path.basename(argv[0])} sent more than {fmt.size_text(cap)}; the copy was stopped there")
+    if write_error is not None:
+        raise AdbError("internal", f"Cannot write the copy: {write_error.strerror}")
+    if timed_out:
+        raise AdbError("timeout", f"{os.path.basename(argv[0])} {' '.join(argv[1:3])} did not finish in {timeout:.0f} s")
+    return Result(argv, proc.returncode, b"", stderr), written
+
+
 # ---- adb ---------------------------------------------------------------------
 
 _FAILURE_PREFIXES = ("Failure", "Error:", "Failed")
@@ -407,7 +511,29 @@ class Adb:
         return result
 
     def shell(self, serial, *cmd, **kw):
-        return self.run(["shell", *cmd], serial=serial, **kw)
+        """`adb shell CMD ARG…`, every argument quoted for the device's
+        shell (`device_command`): a package name, a path or a pasted URL
+        reaches the device command as one argument, never as shell syntax."""
+        return self.run(["shell", *device_command(*cmd)], serial=serial, **kw)
+
+    def shell_script(self, serial, script, **kw):
+        """One of the helper's fixed read scripts (`info.READ_SCRIPT`,
+        `toggles.READ_SCRIPT`, `tweaks.READ_SCRIPT`), run as written: shell
+        syntax on purpose, a module constant, nothing from a device or the
+        user in it (`tests/test_adb.py` pins the callers)."""
+        return self.run(["shell", script], serial=serial, **kw)
+
+    def copy_out(self, serial, cmd, fd, cap, timeout=DEFAULT_TIMEOUT):
+        """`adb exec-out CMD ARG…` (quoted as for `shell`) with its stdout
+        written to the open file `fd`, at most `cap` bytes (`run_to_file`).
+        exec-out hands back the device command's stderr on the same stream
+        and no exit status, so the caller checks the byte count. Returns
+        the bytes written."""
+        argv = [self.path, "-s", serial, "exec-out", *device_command(*cmd)]
+        result, written = run_to_file(argv, fd, cap, timeout=timeout)
+        if _failed(result):
+            raise classify(result)
+        return written
 
     def popen(self, args, serial=None):
         """A long-lived child (track-devices); the caller owns it. The child

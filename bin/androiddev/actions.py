@@ -11,6 +11,9 @@ URL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:[^\s\x00-\x1f\x7f]+$")
 
 
 def valid_url(url):
+    """The shape of a URL: a scheme, then no whitespace or control
+    characters. Not an escape: `&`, `;`, `$` and quotes are legal in a URL
+    and stay in it; `Adb.shell` quotes it for the device's shell."""
     return bool(url) and len(url) <= 2048 and URL_RE.match(url) is not None
 
 
@@ -157,8 +160,10 @@ def revoke_all(adb, serial, pkg):
 
 
 def deeplink(adb, serial, url, pkg=None):
-    """`am start [-p PKG] -a android.intent.action.VIEW -d URL`; the URL is
-    one argv entry, never quoted into a shell string."""
+    """`am start [-p PKG] -a android.intent.action.VIEW -d URL`. adb joins
+    the arguments into one line for the device's `sh -c`; `Adb.shell`
+    quotes each of them first, so the URL reaches `am` as one argument and
+    nothing in it runs on the device."""
     if not valid_url(url):
         raise AdbError("bad_args", "Enter a URL with a scheme, such as https://example.com or myapp://open")
     args = ["am", "start"]

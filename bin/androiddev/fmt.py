@@ -26,6 +26,7 @@ CAP_DEFAULT = 256 * 1024          # adb stdout, most commands
 CAP_QR_PNG = 1024 * 1024          # qrencode's PNG on stdout
 CAP_PACKAGES = 1024 * 1024        # pm list packages, dumpsys package PKG
 CAP_SCREENCAP = 20 * 1024 * 1024  # exec-out screencap -p
+CAP_RECORDING = 1024 * 1024 * 1024  # exec-out cat of a recording: screenrecord stops at 180 s, about 450 MB at its 20 Mbit/s
 CAP_STDERR = 64 * 1024
 CAP_STATE = 64 * 1024             # any state file
 CAP_TRACK_FRAME = 64 * 1024       # one adb track-devices frame

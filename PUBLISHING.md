@@ -1,7 +1,8 @@
 # Publishing to the Omarchy plugin marketplace
 
 Written 2026-09-08. Status: **resubmitted as `costafot.omarchy-android-dev`
-in #18888, waiting on a maintainer** (board issue COS-378), after the first
+in #18888; the maintainer's two findings on 2.0.0 are answered in 2.0.1,
+waiting on a maintainer again** (board issues COS-378, COS-379), after the first
 listing was delisted on 14–16 December 2026. The first listing,
 `costafot.android-dev` from #5546 at `91acdb8` (v1.13.0), was removed in the
 marketplace's QA sweep and that id is retired for good; 2.0.0 is the
@@ -88,8 +89,16 @@ What a maintainer will read, and what the notes below say up front:
   `/bin/sh -c 'exec "$0" "$@"'`, absolute interpreter and absolute path,
   and answers one JSON line; every error rides inside the JSON and the
   helper never crashes. Every adb call is an argument list with `-s SERIAL`,
-  a deadline and an output cap, never a shell string; the whole run has a
-  60 s alarm and the store a SIGTERM/SIGKILL pair behind it.
+  a deadline and an output cap, never a shell string on the host; the whole
+  run has a 60 s alarm and the store a SIGTERM/SIGKILL pair behind it.
+- The device end is a shell: adbd runs the joined arguments of `adb shell`
+  and `adb exec-out` with `sh -c`. Every argument of a device command is
+  quoted for it (`Adb.shell`, since 2.0.1); the three fixed read scripts
+  are the only lines run as written, with nothing from a device or the
+  user in them.
+- A recording comes off the device through `adb exec-out cat` into a file
+  the helper writes, at most 1 GiB, the partial file removed at the cap
+  (since 2.0.1; it was an unbounded `adb pull`).
 - Children: `adb` (the user's own), `omarchy-notification-send`, `wl-copy`
   and `wl-paste` as argv; `scrcpy`, the SDK `emulator` and
   `xdg-terminal-exec` for logcat, launched detached through `uwsm-app` the
@@ -127,6 +136,22 @@ reference is `docs/reference.md`, the session notes are an untracked
 `tests/test_tree.py` refuses a tracked agent-instruction file at any depth.
 The same reviewer had listed omarchy-markets with its `AGENTS.md` in place,
 so an update to that plugin will meet the rule too.
+
+The review of 2.0.0 on #18888 (2026-12-18, HANCORE-linux) read the adb
+surface itself and found two things, both fixed in 2.0.1:
+
+- **A host argv is not a device argv.** `adb shell` joins its arguments
+  with spaces and the device runs the line with `sh -c`, so the deep link
+  URL, passed as one argv entry, could carry shell syntax onto the phone
+  (reproduced on the emulator: a `;touch${IFS}…` link made the file). The
+  rule since 2.0.1: `Adb.shell` quotes every argument, nothing pre-quotes,
+  and `tests/test_adb.py` refuses an unquoted `shell` or `exec-out` argv
+  outside `adb.py` and any `shell_script` caller but the three
+  `READ_SCRIPT`s.
+- **Every transfer to the host has a byte cap.** The recording's `adb pull`
+  had none; a stdout cap does not cover a file adb writes itself. The rule:
+  the bytes pass through the helper and stop at a cap, and the partial file
+  is removed.
 
 ## What gets a plugin delisted
 

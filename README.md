@@ -357,7 +357,8 @@ Emulators show up by their AVD name, as in `Pixel 10 Pro Fold (emulator-5554)`.
 
 ## The legal bit
 
-* the shell never runs `adb` itself. A Python 3 helper with no dependencies does, with an argument list, a deadline and a size cap on every call, and never through a shell string
+* the shell never runs `adb` itself. A Python 3 helper with no dependencies does, with an argument list, a deadline and a size cap on every call, and never through a shell string on your machine. adb hands a device command to the phone's own shell, so every argument is quoted for it: a pasted deep link or typed text gets there as data
+* a recording comes off the phone through the helper, 1 GiB at most (three minutes at screenrecord's default bitrate is about 450 MB). A bigger file stays on the phone and the error says where
 * one device tracker (`adb track-devices`) runs per shell and comes back on its own when adb goes away
 * the plugin never kills a process it didn't start. scrcpy, the emulator and the logcat terminal are launched detached, the way Omarchy's own launchers do it, and left alone. An emulator stops through `adb emu kill`
 * scrcpy is told to use the same `adb` as the plugin, so a second adb on `PATH` (the `scrcpy` package installs one) changes nothing

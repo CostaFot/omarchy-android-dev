@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+The two findings of the marketplace review of 2.0.0 (omacom/omarchy-plugin-marketplace#18888, board issue COS-379).
+
+- Every argument of a device command is quoted for the device's shell. `adb shell` joins its arguments with spaces and adbd runs the line with `sh -c`, so a `;`, `&`, `$(…)` or quote in a pasted deep link was shell syntax on the phone: on the Medium_Phone emulator a `myapp://x?a=1;touch${IFS}/data/local/tmp/injected` link made the file under 2.0.0 and does not under 2.0.1. `Adb.shell` now quotes each argument (`device_command`), which covers the deep link, package names, paths and typed text alike; `text.encode` stops quoting on its own so the text is not quoted twice. The three fixed read scripts run through `Adb.shell_script` as written, and a test pins them as the only unquoted device commands.
+- A recording is copied off the device with a cap on the host: `adb exec-out cat` into a file the helper writes itself, at most 1 GiB (a default screenrecord take of 180 s at 20 Mbit/s is about 450 MB). A device file reported larger is not copied, a stream that passes the cap is stopped there, a failed write stops it too, and the partial file is removed; the recording stays on the device and the error names it. The copy also has to match the device file's size, since exec-out returns the device's error text as data. It replaces `adb pull`, which had no limit.
+- Tests: 288.
+
 ## 2.0.0
 
 A new id, and the palette Qt 6.12 wants (board issue COS-378).

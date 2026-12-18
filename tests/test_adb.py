@@ -1,13 +1,15 @@
-"""adb.py: resolution, the bounded reader, deadlines, error classification, the server lock."""
+"""adb.py: resolution, the bounded reader, the quoting for the device's shell, the capped copy to a file,
+deadlines, error classification, the server lock."""
 
 import os
+import re
 import socket
 import threading
 import time
 import unittest
 
 import _paths  # noqa: F401
-from _paths import FAKE_ADB, SERIAL, FakeAdbCase
+from _paths import BIN, FAKE_ADB, SERIAL, FakeAdbCase, device_words
 
 from androiddev import adb as adbmod
 from androiddev import fmt
@@ -127,6 +129,110 @@ class Runner(FakeAdbCase):
                          ["List of devices attached", "X\tdevice"])
         self.assertEqual(fmt.clean("a\rb\x1b[31mc\td" + "e" * 300)[:8], "abc deee")
         self.assertEqual(len(fmt.clean("x" * 1000)), fmt.MAX_FIELD)
+
+
+class DeviceShellQuoting(FakeAdbCase):
+    """adb joins the arguments after `shell` (and `exec-out`) with spaces and adbd hands the line to `sh -c` on
+    the device (marketplace review of 2.0.0, #18888). Every argument is quoted at that boundary."""
+
+    WORDS = ["plain", "", "a b", "x;echo", "x&y", "x|y", "$(echo)", "`echo`", "$HOME", "it's", '"q"', "a\\b",
+             "#c", "*", "~", "%s", "-e", "myapp://open?id=1&x='\"$(rm)"]
+
+    def adb(self):
+        return Adb(FAKE_ADB, "override", None)
+
+    def test_every_argument_is_one_word_on_the_device(self):
+        self.add_rules({"match": "shell echo", "stdout": ""})
+        self.adb().shell(SERIAL, "echo", *self.WORDS)
+        self.assertEqual(device_words(self.calls()[-1]), ["echo", *self.WORDS])
+
+    def test_plain_arguments_go_as_they_are(self):
+        self.add_rules({"match": "shell stat", "stdout": "1\n"})
+        self.adb().shell(SERIAL, "stat", "-c", "%s", "/sdcard/omarchy-android-dev-2026-12-18_20-00-00.mp4")
+        self.assertEqual(self.calls()[-1], ["-s", SERIAL, "shell", "stat", "-c", "%s", "/sdcard/omarchy-android-dev-2026-12-18_20-00-00.mp4"])
+
+    def test_the_fixed_scripts_are_the_only_unquoted_device_commands(self):
+        """`shell_script` runs a line as written; only the three module constants named READ_SCRIPT go through it,
+        and outside adb.py no argv puts anything after `shell` or `exec-out` but `device_command(...)` or constants."""
+        callers = {}
+        for name in sorted(os.listdir(os.path.join(BIN, "androiddev"))):
+            if not name.endswith(".py"):
+                continue
+            with open(os.path.join(BIN, "androiddev", name), encoding="utf-8") as f:
+                text = f.read()
+            for arg in re.findall(r"\.shell_script\(\s*serial\s*,\s*([^,)]+)", text):
+                callers.setdefault(name, []).append(arg.strip())
+                self.assertEqual(arg.strip(), "READ_SCRIPT", name)
+                self.assertRegex(text, r"(?m)^READ_SCRIPT = \(", f"{name}: READ_SCRIPT is not a module constant")
+            if name == "adb.py":
+                continue
+            for m in re.finditer(r'\[\s*"shell"\s*,\s*([^\]]*)\]', text):
+                self.assertTrue(m.group(1).startswith("*device_command("), f"{name}: an unquoted shell argv: {m.group(0)}")
+            for m in re.finditer(r'\[\s*"exec-out"\s*,\s*([^\]]*)\]', text):
+                self.assertRegex(m.group(1), r'^("[\w-]+",?\s*)+$', f"{name}: exec-out with a dynamic argument: {m.group(0)}")
+        self.assertEqual(sorted(callers), ["info.py", "toggles.py", "tweaks.py"])
+
+
+class CopyToFile(FakeAdbCase):
+    """Adb.copy_out: `exec-out` into an open file, capped on the host."""
+
+    def setUp(self):
+        super().setUp()
+        self.adb = Adb(FAKE_ADB, "override", None)
+        self.out = os.path.join(self.tmp.name, "copy.bin")
+        self.fd = os.open(self.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        self.addCleanup(self.close_fd)
+
+    def close_fd(self):
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+
+    def test_the_bytes_land_in_the_file_and_the_path_is_quoted(self):
+        self.add_rules({"match": "exec-out cat", "stdout_hex": "00ff" * 1000})
+        n = self.adb.copy_out(SERIAL, ["cat", "/sdcard/a b;echo.mp4"], self.fd, cap=1024 * 1024)
+        os.close(self.fd)
+        self.assertEqual(n, 2000)
+        with open(self.out, "rb") as f:
+            self.assertEqual(f.read(), bytes.fromhex("00ff" * 1000))
+        self.assertEqual(self.calls()[-1], ["-s", SERIAL, "exec-out", "cat", "'/sdcard/a b;echo.mp4'"])
+        self.assertEqual(device_words(self.calls()[-1]), ["cat", "/sdcard/a b;echo.mp4"])
+
+    def test_past_the_cap_the_child_is_killed_and_the_file_stays_under_it(self):
+        self.add_rules({"match": "exec-out cat", "bytes": 50 * 1024 * 1024, "sleep_after": 20})
+        started = time.monotonic()
+        with self.assertRaises(AdbError) as cm:
+            self.adb.copy_out(SERIAL, ["cat", "/sdcard/big.mp4"], self.fd, cap=1024 * 1024)
+        self.assertEqual(cm.exception.code, "too_much_output")
+        self.assertIn("1.0 MB", cm.exception.message)
+        self.assertLess(time.monotonic() - started, 10)  # killed, not waited for
+        self.assertLessEqual(os.path.getsize(self.out), 1024 * 1024)
+
+    def test_exactly_the_cap_is_allowed(self):
+        self.add_rules({"match": "exec-out cat", "bytes": 256 * 1024})
+        self.assertEqual(self.adb.copy_out(SERIAL, ["cat", "/sdcard/x.mp4"], self.fd, cap=256 * 1024), 256 * 1024)
+
+    def test_a_failed_write_kills_the_child(self):
+        # A descriptor that cannot be written stands in for a full disk.
+        self.add_rules({"match": "exec-out cat", "bytes": 10 * 1024 * 1024, "sleep_after": 20})
+        ro = os.open(self.out, os.O_RDONLY)
+        self.addCleanup(os.close, ro)
+        started = time.monotonic()
+        with self.assertRaises(AdbError) as cm:
+            self.adb.copy_out(SERIAL, ["cat", "/sdcard/x.mp4"], ro, cap=1024 * 1024 * 1024)
+        self.assertEqual(cm.exception.code, "internal")
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_timeout_and_adb_errors(self):
+        self.add_rules({"match": "exec-out cat", "stdout": "", "sleep": 30})
+        with self.assertRaises(AdbError) as cm:
+            self.adb.copy_out(SERIAL, ["cat", "/sdcard/x.mp4"], self.fd, cap=1024, timeout=1)
+        self.assertEqual(cm.exception.code, "timeout")
+        self.add_rules({"match": "exec-out cat", "stderr": "error: device offline", "code": 1})
+        with self.assertRaises(AdbError) as cm:
+            self.adb.copy_out(SERIAL, ["cat", "/sdcard/x.mp4"], self.fd, cap=1024)
+        self.assertEqual(cm.exception.code, "offline")
 
 
 class ServerLock(FakeAdbCase):

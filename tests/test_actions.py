@@ -3,7 +3,7 @@
 import unittest
 
 import _paths  # noqa: F401
-from _paths import FAKE_ADB, SERIAL, FakeAdbCase
+from _paths import FAKE_ADB, SERIAL, FakeAdbCase, device_words
 
 from androiddev import actions
 from androiddev.adb import Adb, AdbError
@@ -149,13 +149,23 @@ class Actions(FakeAdbCase):
         self.assertEqual(actions.grant_all(self.adb, SERIAL, "com.x")["notice"], "No runtime permissions found")
         self.assertEqual(actions.revoke_all(self.adb, SERIAL, "com.x")["notice"], "No granted runtime permissions found")
 
-    def test_deeplink_is_one_argv_entry_with_optional_package_scope(self):
+    def test_deeplink_reaches_am_as_one_argument_with_optional_package_scope(self):
+        # adb joins what follows `shell` into one line for the device's `sh -c`, so the URL is quoted for that shell
+        # (marketplace review of 2.0.0, #18888): before 2.0.1 a `;` or `&` in it ended the am command on the device.
         doc = actions.deeplink(self.adb, SERIAL, "https://example.com/a?x=1")
         self.assertEqual(doc["notice"], "Launched: https://example.com/a?x=1")
-        self.assertEqual(self.calls()[-1], ["-s", SERIAL, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://example.com/a?x=1"])
+        self.assertEqual(self.calls()[-1], ["-s", SERIAL, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'https://example.com/a?x=1'"])
+        self.assertEqual(device_words(self.calls()[-1]), ["am", "start", "-a", "android.intent.action.VIEW", "-d", "https://example.com/a?x=1"])
         doc = actions.deeplink(self.adb, SERIAL, NASTY_URL, CHROME)
         self.assertEqual(doc["notice"], "Opened: " + NASTY_URL)
-        self.assertEqual(self.calls()[-1], ["-s", SERIAL, "shell", "am", "start", "-p", CHROME, "-a", "android.intent.action.VIEW", "-d", NASTY_URL])
+        self.assertEqual(device_words(self.calls()[-1]), ["am", "start", "-p", CHROME, "-a", "android.intent.action.VIEW", "-d", NASTY_URL])
+
+    def test_shell_syntax_in_a_url_is_data_on_the_device(self):
+        for url in ("myapp://x?a=1;echo", "myapp://x?a=1&b=2", "myapp://x?a=1|echo", "myapp://x?$(echo)",
+                    "myapp://x?`echo`", "myapp://x?q='\"#*\\", "https://example.com/a?x=1&y=$HOME&z=%24(id)"):
+            self.assertTrue(actions.valid_url(url), url)
+            actions.deeplink(self.adb, SERIAL, url)
+            self.assertEqual(device_words(self.calls()[-1]), ["am", "start", "-a", "android.intent.action.VIEW", "-d", url], url)
 
     def test_urls_are_validated_before_adb_runs(self):
         before = len(self.calls())

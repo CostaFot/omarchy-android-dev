@@ -53,7 +53,7 @@ HELP = [
     ("perms grant|revoke PKG", "grant or revoke every runtime permission"),
     ("deeplink URL [PKG]", "am start -a VIEW -d URL, scoped to PKG when given"),
     ("screenshot", "screencap to the pictures dir, clipboard and a notification"),
-    ("record", "screenrecord on the device until Ctrl-C (or its 3 min limit), then pull to the videos dir"),
+    ("record", "screenrecord on the device until Ctrl-C (or its 3 min limit), then copy to the videos dir (1 GiB at most)"),
     ("toggles", "the nine developer toggles with their state"),
     ("toggle NAME [on|off]", "flip (or set) animations, touches, pointer, layout, airplane, wifi, data, bluetooth, demo"),
     ("tweaks", "dark mode, the font scale and the display density with their current values and the steps"),

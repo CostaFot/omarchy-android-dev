@@ -12,7 +12,7 @@ import unittest
 import _paths  # noqa: F401
 from _paths import FAKE_ADB, HELPER, PNG_HEX, SERIAL, FakeAdbCase
 
-from androiddev import capture
+from androiddev import capture, fmt
 from androiddev.adb import Adb, AdbError
 from androiddev.cli import Settings
 
@@ -81,17 +81,18 @@ class Screenshot(FakeAdbCase):
 
 
 MP4_HEX = "0000001c667479706d703432" + "00" * 20  # an ftyp box and padding
+MP4_SIZE = len(bytes.fromhex(MP4_HEX))
 
 
 class Recording(FakeAdbCase):
-    """`record` as a subprocess: the stream, the stop, the pull."""
+    """`record` as a subprocess: the stream, the stop, the copy."""
 
     def setUp(self):
         super().setUp()
         self.add_rules(
             {"match": "shell screenrecord", "stdout": "", "sleep_after": 30},
-            {"match": "shell stat -c %s", "stdout": "4096\n"},
-            {"match": "pull /sdcard/omarchy-android-dev-", "stdout": "1 file pulled\n", "file_arg": -1, "file_hex": MP4_HEX},
+            {"match": "shell stat -c %s", "stdout": f"{MP4_SIZE}\n"},
+            {"match": "exec-out cat /sdcard/omarchy-android-dev-", "stdout_hex": MP4_HEX},
             {"match": "shell rm -f /sdcard/omarchy-android-dev-", "stdout": ""},
         )
 
@@ -116,7 +117,7 @@ class Recording(FakeAdbCase):
             time.sleep(0.1)
         return left
 
-    def test_sigint_pulls_removes_and_notifies(self):
+    def test_sigint_copies_removes_and_notifies(self):
         proc = self.start()
         first = json.loads(proc.stdout.readline())
         self.assertEqual(first["event"], "recording")
@@ -142,9 +143,9 @@ class Recording(FakeAdbCase):
         calls = self.joined_calls()
         device_path = first["device_path"]
         self.assertIn(f"-s {SERIAL} shell screenrecord {device_path}", calls)
-        self.assertIn(f"-s {SERIAL} pull {device_path} {final['path']}", calls)
+        self.assertIn(f"-s {SERIAL} exec-out cat {device_path}", calls)
         self.assertIn(f"-s {SERIAL} shell rm -f {device_path}", calls)
-        self.assertLess(calls.index(f"-s {SERIAL} pull {device_path} {final['path']}"), calls.index(f"-s {SERIAL} shell rm -f {device_path}"))
+        self.assertLess(calls.index(f"-s {SERIAL} exec-out cat {device_path}"), calls.index(f"-s {SERIAL} shell rm -f {device_path}"))
         headlines = [r["argv"][-2] if len(r["argv"]) >= 2 else "" for r in self.recorded()]
         self.assertIn("Recording the Android screen", headlines)
         self.assertIn("Android screen recording saved", headlines)
@@ -210,12 +211,91 @@ class Recording(FakeAdbCase):
         self.assertIn("no file", final["error"]["message"])
         self.assertEqual(os.listdir(os.environ["OMARCHY_SCREENRECORD_DIR"]), [])
 
+    def test_a_recording_over_the_cap_is_not_copied_and_stays_on_the_device(self):
+        # Marketplace review of 2.0.0 (#18888): the copy has a host-side cap. A device size over it refuses up front.
+        self.add_rules({"match": "shell stat -c %s", "stdout": f"{fmt.CAP_RECORDING + 1}\n"})
+        proc = self.start()
+        first = json.loads(proc.stdout.readline())
+        proc.send_signal(signal.SIGINT)
+        final = json.loads(proc.stdout.readline())
+        proc.wait(timeout=15)
+        self.assertEqual(final["event"], "error")
+        self.assertEqual(final["error"]["code"], "too_much_output")
+        self.assertIn("1.0 GB", final["error"]["message"])
+        self.assertIn(f"still at {first['device_path']}", final["error"]["message"])
+        calls = self.joined_calls()
+        self.assertFalse(any("exec-out cat" in c for c in calls))
+        self.assertFalse(any("rm -f" in c for c in calls))
+        self.assertEqual(os.listdir(os.environ["OMARCHY_SCREENRECORD_DIR"]), [])
+
     def test_record_without_a_device_is_one_document(self):
         self.add_rules({"match": "devices -l", "stdout": "List of devices attached\n"})
         doc = self.run_cli("record")
         self.assertEqual(doc["event"], "error")
         self.assertEqual(doc["error"]["code"], "no_device")
         self.assertEqual(self.run_cli("record", "extra")["error"]["code"], "bad_args")
+
+
+class RecordingCopy(FakeAdbCase):
+    """capture.copy_recording in-process, with a small cap: the host never holds more than the cap, and a copy
+    that is cut short or is not the device file leaves no file behind."""
+
+    DEVICE_PATH = "/sdcard/omarchy-android-dev-2026-12-18_20-00-00.mp4"
+
+    def setUp(self):
+        super().setUp()
+        self.adb = Adb(FAKE_ADB, "override", None)
+        self.dir = os.environ["OMARCHY_SCREENRECORD_DIR"]
+        os.makedirs(self.dir)
+
+    def copy(self, size_on_device, cap=1024 * 1024):
+        return capture.copy_recording(self.adb, SERIAL, self.DEVICE_PATH, size_on_device, self.dir, "2026-12-18_20-00-00", cap=cap)
+
+    def test_the_copy_is_the_device_file(self):
+        self.add_rules({"match": "exec-out cat " + self.DEVICE_PATH, "stdout_hex": MP4_HEX})
+        path, size = self.copy(MP4_SIZE)
+        self.assertEqual(size, MP4_SIZE)
+        self.assertEqual(path, os.path.join(self.dir, "android-2026-12-18_20-00-00.mp4"))
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), bytes.fromhex(MP4_HEX))
+
+    def test_a_stream_past_the_cap_is_stopped_and_the_partial_file_removed(self):
+        # The device said 4 KB; the stream keeps coming. The cap holds whatever the device reported.
+        self.add_rules({"match": "exec-out cat " + self.DEVICE_PATH, "bytes": 50 * 1024 * 1024, "sleep_after": 20})
+        started = time.monotonic()
+        with self.assertRaises(AdbError) as cm:
+            self.copy(4096)
+        self.assertEqual(cm.exception.code, "too_much_output")
+        self.assertIn(f"still at {self.DEVICE_PATH}", cm.exception.message)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_a_size_over_the_cap_makes_no_file(self):
+        with self.assertRaises(AdbError) as cm:
+            self.copy(1024 * 1024 + 1)
+        self.assertEqual(cm.exception.code, "too_much_output")
+        self.assertEqual(os.listdir(self.dir), [])
+        self.assertFalse(any("exec-out" in c for c in self.joined_calls()))
+
+    def test_the_devices_error_text_is_not_kept_as_the_recording(self):
+        # exec-out returns `cat`'s complaint on stdout with no exit status: the byte count gives it away.
+        self.add_rules({"match": "exec-out cat " + self.DEVICE_PATH, "stdout": f"cat: {self.DEVICE_PATH}: Permission denied\n"},
+                       {"match": "shell stat -c %s", "stdout": "4096\n"})
+        with self.assertRaises(AdbError) as cm:
+            self.copy(4096)
+        self.assertEqual(cm.exception.code, "adb_failed")
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_a_file_that_grew_after_the_settle_is_taken_at_its_fresh_size(self):
+        self.add_rules({"match": "exec-out cat " + self.DEVICE_PATH, "stdout_hex": MP4_HEX},
+                       {"match": "shell stat -c %s", "stdout": f"{MP4_SIZE}\n"})
+        path, size = self.copy(MP4_SIZE - 8)
+        self.assertEqual(size, MP4_SIZE)
+        self.assertTrue(os.path.exists(path))
+
+    def test_the_cap_holds_a_whole_default_recording(self):
+        # screenrecord stops at 180 s by default; at its default 20 Mbit/s that is 450 MB.
+        self.assertGreater(fmt.CAP_RECORDING, 180 * 20 * 1000 * 1000 // 8 * 2)
 
 
 if __name__ == "__main__":

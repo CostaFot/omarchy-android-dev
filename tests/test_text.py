@@ -3,7 +3,7 @@
 import unittest
 
 import _paths  # noqa: F401
-from _paths import FAKE_ADB, SERIAL, FakeAdbCase
+from _paths import FAKE_ADB, SERIAL, FakeAdbCase, device_words
 
 from androiddev import text
 from androiddev.adb import Adb, AdbError
@@ -15,18 +15,22 @@ class Text(FakeAdbCase):
         self.adb = Adb(FAKE_ADB, "override", None)
         self.add_rules({"match": "shell input text", "stdout": ""})
 
-    def test_spaces_become_percent_s_and_the_rest_is_quoted_for_the_device_shell(self):
+    def test_spaces_become_percent_s(self):
         self.assertEqual(text.encode("hello world"), "hello%sworld")
-        self.assertEqual(text.encode("it's $(x) `y` | z"), "'it'\"'\"'s%s$(x)%s`y`%s|%sz'")
+        self.assertEqual(text.encode("it's $(x) `y` | z"), "it's%s$(x)%s`y`%s|%sz")
         self.assertEqual(text.encode("a%sb"), "a%sb")  # input's own escape stays what it is
 
-    def test_send_is_one_argv_entry(self):
+    def test_send_is_one_argument_on_the_device(self):
         doc = text.send(self.adb, SERIAL, "hello world")
         self.assertEqual(doc["notice"], "Sent: hello world")
         self.assertEqual(doc["length"], 11)
         self.assertEqual(self.calls()[-1], ["-s", SERIAL, "shell", "input", "text", "hello%sworld"])
+        # The quoting for the device's shell is Adb.shell's, once: not doubled since 2.0.1 moved it there.
         text.send(self.adb, SERIAL, "rm -rf / ; echo")
         self.assertEqual(self.calls()[-1][-1], "'rm%s-rf%s/%s;%secho'")
+        text.send(self.adb, SERIAL, "it's $(echo INJECTED) `echo INJECTED` | z")
+        self.assertEqual(self.calls()[-1][-1], "'it'\"'\"'s%s$(echo%sINJECTED)%s`echo%sINJECTED`%s|%sz'")
+        self.assertEqual(device_words(self.calls()[-1]), ["input", "text", "it's%s$(echo%sINJECTED)%s`echo%sINJECTED`%s|%sz"])
 
     def test_refusals(self):
         for bad, words in (("", "Nothing"), ("héllo", "ASCII"), ("a\nb", "line"), ("x" * 501, "500"), ("tab\tx", "ASCII")):

@@ -237,3 +237,17 @@ the tests, and a release reaches `main` before 90 days pass without one.
   no findings, as on #5546. The listing will be
   https://plugins.omarchy.org/plugin.html?id=costafot.omarchy-android-dev;
   the README's link to it goes on `next` once it is listed.
+- 2026-12-18 19:38 UTC: the maintainer (HANCORE-linux) marked #18888
+  `needs-fixes` with two Medium findings on 2.0.0 (the review in the
+  section above): the deep link reaching the device's `sh -c` unquoted, and
+  the recording's `adb pull` with no byte limit. v2.0.1 fixes both; tagged
+  and released at `cd2eb404296613c73cda8392563efd14191c5c4e`, `main`
+  fast-forwarded onto it after the baseline scanner, run locally against
+  that commit, answered as before (`review-required`, the one
+  `package-manager` capability, no findings). The issue body was edited to
+  name that commit and the reply posted at
+  https://github.com/omacom/omarchy-plugin-marketplace/issues/18888#issuecomment-7852642330.
+  Both bots updated their comments for `cd2eb40` within a minute:
+  validation passed (Android Dev 2.0.1, ready for listing review), the
+  baseline `review-required` with the same capability; `needs-fixes` came
+  off. The review is the maintainer's again.

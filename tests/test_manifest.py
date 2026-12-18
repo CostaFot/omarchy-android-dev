@@ -245,7 +245,7 @@ class ManifestMatchesTheQml(unittest.TestCase):
     def test_help_names_every_setting(self):
         for key in SETTING_DEFAULTS:
             self.assertIn(key, self.service, key)
-        self.assertIn("omarchy bar set costafot.android-dev KEY VALUE", self.service)
+        self.assertIn("omarchy bar set costafot.omarchy-android-dev KEY VALUE", self.service)
 
 
 if __name__ == "__main__":

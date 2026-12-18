@@ -10,7 +10,7 @@ This first started as a port of another app I made for Windows -- [ADB Extension
 omarchy plugin add https://github.com/CostaFot/omarchy-android-dev --enable
 ```
 
-It's also on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=costafot.android-dev).
+Had it before 2.0.0? The id changed, see [Coming from costafot.android-dev](#coming-from-costafotandroid-dev).
 
 Setting it up from a coding agent? See [From a coding agent](#from-a-coding-agent) at the end.
 
@@ -223,7 +223,7 @@ Every action shows its result in the panel and sends a notification with the dev
 
 The same plugin pages can be shows as a persistent window, for when the panel should stay put: next to the mirror, on its own workspace. I prefer it that way myself but thought people are too used to plugin floating panels by now.
 
-* `omarchy-shell costafot.android-dev window toggle` opens and closes it. `open`, `close` or a page name (`window toggles`) work too
+* `omarchy-shell costafot.omarchy-android-dev window toggle` opens and closes it. `open`, `close` or a page name (`window toggles`) work too
 * it's a Wayland toplevel titled `Android Dev`, class `org.quickshell`, so Hyprland tiles or floats it like any app
 * same keys as the popup. Escape on the hub or the close button closes it
 * the popup and the window can be open at once and show the same device
@@ -232,7 +232,7 @@ Prefer the window as the one-key surface? Turn *Open as a window* on. The glyph'
 
 ## Settings
 
-Saved on the plugin's entry in `~/.config/omarchy/shell.json`, from the panel's Settings page or with `omarchy bar set costafot.android-dev KEY VALUE` (`--json` for a boolean, the plain word works too). Picked up at once either way.
+Saved on the plugin's entry in `~/.config/omarchy/shell.json`, from the panel's Settings page or with `omarchy bar set costafot.omarchy-android-dev KEY VALUE` (`--json` for a boolean, the plain word works too). Picked up at once either way.
 
 | Key | Default | What it does |
 |---|---|---|
@@ -260,25 +260,25 @@ Saved on the plugin's entry in `~/.config/omarchy/shell.json`, from the panel's 
 ## From the shell
 
 ```bash
-omarchy-shell costafot.android-dev help          # the verbs
-omarchy-shell costafot.android-dev toggle        # the hub (the window instead, with openAsWindow on)
-omarchy-shell costafot.android-dev status | jq   # adb, devices, the tracker, the settings in force
-omarchy-shell costafot.android-dev screenshot    # saved, on the clipboard, with a notification
-omarchy-shell costafot.android-dev select emulator-5554
-omarchy-shell costafot.android-dev page packages # open the panel on a page: hub, devices, info, packages, deeplink, toggles, tweaks, capture, apks, text, tools, wireless, settings
-omarchy-shell costafot.android-dev window toggle # the same pages as their own window; open, close, or a page name (window toggles) work too
-omarchy-shell costafot.android-dev launch com.android.chrome   # forcestop and clear take a package too
-omarchy-shell costafot.android-dev deeplink https://example.com
-omarchy-shell costafot.android-dev flip touches  # animations, touches, pointer, layout, airplane, wifi, data, bluetooth, demo
-omarchy-shell costafot.android-dev dark toggle   # or on, off; fontscale 1.15|next and density 482|reset|next are the other two tweaks
-omarchy-shell costafot.android-dev record start  # stop pulls the mp4 into ~/Videos; toggle does either
-omarchy-shell costafot.android-dev text "hello world"          # typed into the focused field; clipboard sends the clipboard
-omarchy-shell costafot.android-dev scrcpy                      # mirror the selected device; the keys strip appears beside the window
-omarchy-shell costafot.android-dev key back                    # press a key on it: back home recents power volup voldown wake sleep
-omarchy-shell costafot.android-dev avd Medium_Phone            # start that emulator; avdcold NAME boots it fresh (-no-snapshot-load)
-omarchy-shell costafot.android-dev logcat com.android.chrome   # adb logcat --pid in a terminal; no package follows everything
-omarchy-shell costafot.android-dev pair start                  # a pairing QR code in the panel; stop cancels it
-omarchy-shell costafot.android-dev disconnect ADDR             # drops a Wi-Fi entry (its ip:port, or the name adb gave a paired phone)
+omarchy-shell costafot.omarchy-android-dev help          # the verbs
+omarchy-shell costafot.omarchy-android-dev toggle        # the hub (the window instead, with openAsWindow on)
+omarchy-shell costafot.omarchy-android-dev status | jq   # adb, devices, the tracker, the settings in force
+omarchy-shell costafot.omarchy-android-dev screenshot    # saved, on the clipboard, with a notification
+omarchy-shell costafot.omarchy-android-dev select emulator-5554
+omarchy-shell costafot.omarchy-android-dev page packages # open the panel on a page: hub, devices, info, packages, deeplink, toggles, tweaks, capture, apks, text, tools, wireless, settings
+omarchy-shell costafot.omarchy-android-dev window toggle # the same pages as their own window; open, close, or a page name (window toggles) work too
+omarchy-shell costafot.omarchy-android-dev launch com.android.chrome   # forcestop and clear take a package too
+omarchy-shell costafot.omarchy-android-dev deeplink https://example.com
+omarchy-shell costafot.omarchy-android-dev flip touches  # animations, touches, pointer, layout, airplane, wifi, data, bluetooth, demo
+omarchy-shell costafot.omarchy-android-dev dark toggle   # or on, off; fontscale 1.15|next and density 482|reset|next are the other two tweaks
+omarchy-shell costafot.omarchy-android-dev record start  # stop pulls the mp4 into ~/Videos; toggle does either
+omarchy-shell costafot.omarchy-android-dev text "hello world"          # typed into the focused field; clipboard sends the clipboard
+omarchy-shell costafot.omarchy-android-dev scrcpy                      # mirror the selected device; the keys strip appears beside the window
+omarchy-shell costafot.omarchy-android-dev key back                    # press a key on it: back home recents power volup voldown wake sleep
+omarchy-shell costafot.omarchy-android-dev avd Medium_Phone            # start that emulator; avdcold NAME boots it fresh (-no-snapshot-load)
+omarchy-shell costafot.omarchy-android-dev logcat com.android.chrome   # adb logcat --pid in a terminal; no package follows everything
+omarchy-shell costafot.omarchy-android-dev pair start                  # a pairing QR code in the panel; stop cancels it
+omarchy-shell costafot.omarchy-android-dev disconnect ADDR             # drops a Wi-Fi entry (its ip:port, or the name adb gave a paired phone)
 ```
 
 Every verb returns at once. The result arrives as a notification and in the panel.
@@ -288,24 +288,24 @@ Every verb returns at once. The result arrives as a notification and in the pane
 Omarchy's bindings live in `~/.config/hypr/bindings.lua`. Three lines give the panel, the window and a screenshot a key (`SUPER + ALT + A`, `SUPER + ALT + W` and `SUPER + ALT + C` are free in the defaults):
 
 ```lua
-o.bind("SUPER + ALT + A", "Android Dev panel", "omarchy-shell costafot.android-dev toggle")
-o.bind("SUPER + ALT + W", "Android Dev window", "omarchy-shell costafot.android-dev window toggle")
-o.bind("SUPER + ALT + C", "Android screenshot", "omarchy-shell costafot.android-dev screenshot")
+o.bind("SUPER + ALT + A", "Android Dev panel", "omarchy-shell costafot.omarchy-android-dev toggle")
+o.bind("SUPER + ALT + W", "Android Dev window", "omarchy-shell costafot.omarchy-android-dev window toggle")
+o.bind("SUPER + ALT + C", "Android screenshot", "omarchy-shell costafot.omarchy-android-dev screenshot")
 ```
 
 The same three as classic Hyprland config lines, for a `bindings.conf`:
 
 ```
-bindd = SUPER ALT, A, Android Dev panel, exec, omarchy-shell costafot.android-dev toggle
-bindd = SUPER ALT, W, Android Dev window, exec, omarchy-shell costafot.android-dev window toggle
-bindd = SUPER ALT, C, Android screenshot, exec, omarchy-shell costafot.android-dev screenshot
+bindd = SUPER ALT, A, Android Dev panel, exec, omarchy-shell costafot.omarchy-android-dev toggle
+bindd = SUPER ALT, W, Android Dev window, exec, omarchy-shell costafot.omarchy-android-dev window toggle
+bindd = SUPER ALT, C, Android screenshot, exec, omarchy-shell costafot.omarchy-android-dev screenshot
 ```
 
 For a row on the Omarchy menu (`SUPER + SPACE`), add to `~/.config/omarchy/extensions/omarchy-menu.jsonc`. The second line puts a screenshot row under the Capture submenu:
 
 ```jsonc
-"android": {"icon":"","label":"Android Dev","action":"omarchy-shell costafot.android-dev toggle","description":"Devices, apps, toggles, tweaks, captures, APKs, emulators"},
-"trigger.capture.android": {"icon":"","label":"Android screenshot","action":"omarchy-shell costafot.android-dev screenshot"},
+"android": {"icon":"","label":"Android Dev","action":"omarchy-shell costafot.omarchy-android-dev toggle","description":"Devices, apps, toggles, tweaks, captures, APKs, emulators"},
+"trigger.capture.android": {"icon":"","label":"Android screenshot","action":"omarchy-shell costafot.omarchy-android-dev screenshot"},
 ```
 
 The emulator and scrcpy open as tiled windows, which is rarely what a phone-shaped window wants. Tiled, the emulator keeps the phone's proportions, pads the rest of the tile grey and lets its toolbar float loose over it. Two rules in `~/.config/hypr/hyprland.lua` (after the `require` lines) float them:
@@ -361,7 +361,7 @@ Emulators show up by their AVD name, as in `Pixel 10 Pro Fold (emulator-5554)`.
 * one device tracker (`adb track-devices`) runs per shell and comes back on its own when adb goes away
 * the plugin never kills a process it didn't start. scrcpy, the emulator and the logcat terminal are launched detached, the way Omarchy's own launchers do it, and left alone. An emulator stops through `adb emu kill`
 * scrcpy is told to use the same `adb` as the plugin, so a second adb on `PATH` (the `scrcpy` package installs one) changes nothing
-* state lives in `~/.local/state/omarchy/costafot.android-dev/`: the selected device, the last package per device, the recent deep links, the folders you've installed APKs from, a package cache, and the pairing PNG while a code is up (readable by you alone, removed when the session ends). The folder is private to your user and checked on every run
+* state lives in `~/.local/state/omarchy/costafot.omarchy-android-dev/`: the selected device, the last package per device, the recent deep links, the folders you've installed APKs from, a package cache, and the pairing PNG while a code is up (readable by you alone, removed when the session ends). The folder is private to your user and checked on every run
 * settings live on the plugin's entry in your `shell.json` and nowhere else
 * a pairing code goes to `adb pair` on its stdin, never on a command line where `ps` would show it
 
@@ -450,18 +450,31 @@ The plugin ships with `docs/reference.md`, the reference an agent needs to confi
 Nothing reads it on its own. It's a plain document rather than an `AGENTS.md`, because the marketplace doesn't list a plugin whose installed folder carries a file agents pick up as instructions. Hand it the path:
 
 ```
-Read ~/.config/omarchy/plugins/costafot.android-dev/docs/reference.md, then bind SUPER + ALT + A to the panel and point adbPath at my SDK.
+Read ~/.config/omarchy/plugins/costafot.omarchy-android-dev/docs/reference.md, then bind SUPER + ALT + A to the panel and point adbPath at my SDK.
 ```
 
-`omarchy-shell costafot.android-dev help` lists the verbs and the settings, `status` answers one JSON line with the settings in force, and `bin/omarchy-android-dev help` does the same for the helper, so an agent can check its own work without opening the panel.
+`omarchy-shell costafot.omarchy-android-dev help` lists the verbs and the settings, `status` answers one JSON line with the settings in force, and `bin/omarchy-android-dev help` does the same for the helper, so an agent can check its own work without opening the panel.
 
 ## Update and uninstall
 
 ```bash
-omarchy plugin update costafot.android-dev
+omarchy plugin update costafot.omarchy-android-dev
 ```
 
 ```bash
-omarchy plugin remove costafot.android-dev
-rm -rf ~/.local/state/omarchy/costafot.android-dev
+omarchy plugin remove costafot.omarchy-android-dev
+rm -rf ~/.local/state/omarchy/costafot.omarchy-android-dev
 ```
+
+### Coming from costafot.android-dev
+
+Until 2.0.0 the plugin's id was `costafot.android-dev`. The marketplace delisted it in December 2026 and retired that id for good, so it's back under `costafot.omarchy-android-dev`.
+
+An `omarchy plugin update` on the old install pulls the new id into the old folder, and the bar loses the droid. Remove it and add it again instead:
+
+```bash
+omarchy plugin remove costafot.android-dev
+omarchy plugin add https://github.com/CostaFot/omarchy-android-dev --enable
+```
+
+The selected device, the recent deep links and the rest of the plugin's state move over on their own the first time it runs. The settings **don't**: they lived on the old bar entry, so set them again from the Settings page. Keybindings and menu entries that call `omarchy-shell costafot.android-dev` need the new id too.

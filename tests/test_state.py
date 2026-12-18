@@ -158,5 +158,58 @@ class Files(FakeAdbCase):
         self.assertEqual(statemod.file_token("../x"), ".._x")
 
 
+class OldId(FakeAdbCase):
+    """The state folder of the id the plugin had before 2.0.0 moves over once."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ.pop("OMARCHY_ANDROID_DEV_STATE_DIR", None)
+        self._xdg = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = os.path.join(self.tmp.name, "xdg")
+        self.old = os.path.join(self.tmp.name, "xdg", "omarchy", "costafot.android-dev")
+        self.new = os.path.join(self.tmp.name, "xdg", "omarchy", "costafot.omarchy-android-dev")
+
+    def tearDown(self):
+        if self._xdg is None:
+            os.environ.pop("XDG_STATE_HOME", None)
+        else:
+            os.environ["XDG_STATE_HOME"] = self._xdg
+        super().tearDown()
+
+    def write_old(self, selected):
+        os.makedirs(self.old, mode=0o700)
+        with open(os.path.join(self.old, "state.json"), "w") as f:
+            json.dump({"selected": selected}, f)
+
+    def test_the_old_folder_is_renamed_to_the_new_id(self):
+        self.write_old("emulator-5554")
+        self.assertEqual(State().selected, "emulator-5554")
+        self.assertFalse(os.path.exists(self.old))
+        self.assertTrue(os.path.isfile(os.path.join(self.new, "state.json")))
+
+    def test_an_existing_new_folder_wins_and_the_old_one_is_left(self):
+        self.write_old("old-serial")
+        os.makedirs(self.new, mode=0o700)
+        with open(os.path.join(self.new, "state.json"), "w") as f:
+            json.dump({"selected": "new-serial"}, f)
+        self.assertEqual(State().selected, "new-serial")
+        self.assertTrue(os.path.isdir(self.old))
+
+    def test_a_symlinked_old_folder_is_not_followed(self):
+        target = os.path.join(self.tmp.name, "elsewhere")
+        os.makedirs(target)
+        os.makedirs(os.path.dirname(self.old))
+        os.symlink(target, self.old)
+        s = State()
+        self.assertEqual(s.dir, self.new)
+        self.assertTrue(os.path.islink(self.old))
+        self.assertFalse(os.path.islink(self.new))
+
+    def test_no_old_folder_starts_fresh(self):
+        s = State()
+        self.assertEqual(s.dir, self.new)
+        self.assertIsNone(s.selected)
+
+
 if __name__ == "__main__":
     unittest.main()

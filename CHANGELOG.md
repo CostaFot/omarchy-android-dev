@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0
+
+A new id, and the palette Qt 6.12 wants (board issue COS-378).
+
+- The plugin id is `costafot.omarchy-android-dev`. The marketplace delisted `costafot.android-dev` on 14–16 December 2026, in a sweep of plugins that failed its Omarchy 4.5 / 4.6+ check and had no commits for 90 days, and a delisted id is retired for good. Every `omarchy-shell`, `omarchy bar set` and `omarchy plugin` command takes the new id. The README's *Coming from costafot.android-dev* section has the remove-and-add for an existing install: an `omarchy plugin update` pulls the new id into the old folder and the bar loses the droid.
+- The helper moves the old state folder (`~/.local/state/omarchy/costafot.android-dev/`) to the new id's on its first run, once, when nothing is there yet and the old one is a plain directory of this user's. Settings stay on the old bar entry and are set again.
+- The palette is `Commons.Color.*` with `import qs.Commons as Commons` in `Panel.qml`, `Pages.qml`, `Window.qml` and `MirrorKeys.qml`. Qt 6.12, in Omarchy 4.5 and later, brings its own QtQuick `Color` type that shadows the bare name; the marketplace's `qt612-unqualified-color` check flagged the eleven bare uses. It still ran on Omarchy 4.6.1 here, but the shell itself has moved to the qualified form. `tests/test_tree.py` refuses a bare `Color.` in any QML file.
+- The README drops the link to the old listing until the new one exists.
+
 ## 1.13.1
 
 The listing, linked from the README.

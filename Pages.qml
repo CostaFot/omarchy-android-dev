@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The Android Dev pages: the hub with the selected device and the pages
@@ -31,7 +32,7 @@ import qs.Ui
 FocusScope {
   id: root
 
-  readonly property string moduleName: "costafot.android-dev"
+  readonly property string moduleName: "costafot.omarchy-android-dev"
   property var service: null
   property var shell: null
   property var hostWidget: null
@@ -47,9 +48,9 @@ FocusScope {
   signal openRequested()
   signal switchRequested(int direction)
 
-  property color contentForeground: Color.foreground
+  property color contentForeground: Commons.Color.foreground
   property string contentFontFamily: Style.font.family
-  property color urgentForeground: Color.urgent
+  property color urgentForeground: Commons.Color.urgent
   readonly property color mutedForeground: Qt.darker(contentForeground, 1.4)
   // nf-fa-android, as an escape so no tool can strip it silently.
   readonly property string glyph: "\uf17b"
@@ -1765,7 +1766,7 @@ FocusScope {
                 anchors.fill: parent
                 hasCursor: rowItem.hasCursor
                 foreground: root.contentForeground
-                accent: Color.accent
+                accent: Commons.Color.accent
 
                 MouseArea {
                   anchors.fill: parent

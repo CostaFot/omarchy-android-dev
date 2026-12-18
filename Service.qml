@@ -25,7 +25,7 @@ Item {
   property var manifest: null
   property string omarchyPath: ""
 
-  readonly property string pluginId: "costafot.android-dev"
+  readonly property string pluginId: "costafot.omarchy-android-dev"
   readonly property string appName: "Android Dev"
   // nf-fa-android, written as an escape so no tool can strip it silently.
   readonly property string glyph: "\uf17b"
@@ -655,7 +655,7 @@ Item {
   }
 
   readonly property var helpLines: [
-    "omarchy-shell costafot.android-dev <verb> [args]",
+    "omarchy-shell costafot.omarchy-android-dev <verb> [args]",
     "  help                 this list",
     "  open | close | toggle  the panel, or the window with the openAsWindow setting on (show/hide are aliases)",
     "  page NAME            open the panel on a page: hub devices info packages deeplink toggles tweaks capture apks text tools wireless settings",
@@ -684,19 +684,19 @@ Item {
     "  disconnect ADDR      adb disconnect host[:port], or the mDNS name of a phone adb connected to on its own",
     "  refresh              re-read adb and the device list",
     "Action verbs return at once; the result arrives as a notification and in the panel.",
-    "Settings: the panel's Settings page, or `omarchy bar set costafot.android-dev KEY VALUE` (adbPath screenshotDir",
+    "Settings: the panel's Settings page, or `omarchy bar set costafot.omarchy-android-dev KEY VALUE` (adbPath screenshotDir",
     "recordingDir apkDir scrcpyArgs mirrorScreenOff mirrorKeys notify deviceNotifications confirmUninstall showSystemApps openAsWindow); both apply at once."
   ]
 
-  //   omarchy-shell costafot.android-dev help
-  //   omarchy-shell costafot.android-dev toggle
-  //   omarchy-shell costafot.android-dev status | jq
-  //   omarchy-shell costafot.android-dev screenshot
+  //   omarchy-shell costafot.omarchy-android-dev help
+  //   omarchy-shell costafot.omarchy-android-dev toggle
+  //   omarchy-shell costafot.omarchy-android-dev status | jq
+  //   omarchy-shell costafot.omarchy-android-dev screenshot
   // Every verb returns within omarchy-shell's 2 s budget: the helper runs
   // afterwards, its notice becomes a notification (the helper sends its
   // own for captures) and the panel shows it.
   IpcHandler {
-    target: "costafot.android-dev"
+    target: "costafot.omarchy-android-dev"
     function help(): string { return root.helpLines.join("\n") }
     function open(): string { return root.openMain() }
     function show(): string { return root.openMain() }

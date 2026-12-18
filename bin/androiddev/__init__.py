@@ -8,7 +8,10 @@ one-line JSON document that comes back. See cli.py for the contract.
 import json
 import os
 
-PLUGIN_ID = "costafot.android-dev"
+PLUGIN_ID = "costafot.omarchy-android-dev"
+# The id until 2.0.0: the marketplace retired it when it delisted the plugin
+# in December 2026. state.py moves its state folder over once.
+OLD_PLUGIN_ID = "costafot.android-dev"
 APP_NAME = "Android Dev"
 
 

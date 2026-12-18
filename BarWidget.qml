@@ -12,9 +12,9 @@ import qs.Ui
 // it as a host so the service can read its settings and open its panel.
 BarWidget {
   id: root
-  moduleName: "costafot.android-dev"
+  moduleName: "costafot.omarchy-android-dev"
 
-  readonly property var svc: bar && bar.shell ? bar.shell.serviceFor("costafot.android-dev") : null
+  readonly property var svc: bar && bar.shell ? bar.shell.serviceFor("costafot.omarchy-android-dev") : null
   readonly property var store: svc ? svc.store : null
   // nf-fa-android, as an escape so no tool can strip it silently.
   readonly property string glyph: "\uf17b"

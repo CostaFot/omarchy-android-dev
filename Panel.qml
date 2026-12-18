@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The bar popup for Android Dev: the kit's Panel and KeyboardPanel around
@@ -12,7 +13,7 @@ import qs.Ui
 // same pages as a toplevel.
 Panel {
   id: root
-  moduleName: "costafot.android-dev"
+  moduleName: "costafot.omarchy-android-dev"
   manageIpc: false
 
   property var anchorItem: null
@@ -44,9 +45,9 @@ Panel {
       opened: root.opened
       takesServicePage: true
       inPopup: true
-      contentForeground: root.bar ? root.bar.foreground : Color.foreground
+      contentForeground: root.bar ? root.bar.foreground : Commons.Color.foreground
       contentFontFamily: root.bar ? root.bar.fontFamily : Style.font.family
-      urgentForeground: root.bar ? root.bar.urgent : Color.urgent
+      urgentForeground: root.bar ? root.bar.urgent : Commons.Color.urgent
       onCloseRequested: root.close()
       onOpenRequested: root.open()
       onSwitchRequested: function(direction) { root.switchPanel(direction) }

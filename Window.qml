@@ -2,13 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The Android Dev pages as their own window: a FloatingWindow, a Wayland
 // toplevel that Hyprland tiles or floats like any app, resizable, with a
 // title a window rule can match, and ordinary keyboard focus. The shell's
 // panel loader creates it once (`keepLoaded`) and hands it `shell`,
-// `manifest` and the plugin's `service`; `shell summon costafot.android-dev
+// `manifest` and the plugin's `service`; `shell summon costafot.omarchy-android-dev
 // '{"page":"toggles"}'` (or the plugin's `window` verb) calls `open` with
 // the payload, `shell hide` calls `close`, and a window the user closes
 // (Escape on the hub, the close button) tells the shell so its open-panel
@@ -24,7 +25,7 @@ Item {
   property string omarchyPath: ""
   property var service: null
 
-  readonly property string pluginId: "costafot.android-dev"
+  readonly property string pluginId: "costafot.omarchy-android-dev"
   readonly property bool opened: window.visible
   // The window's own idea of its size, for `status` (a rule or a drag
   // resizes it; the content follows the surface).
@@ -92,7 +93,7 @@ Item {
   FloatingWindow {
     id: window
     title: "Android Dev"
-    color: Color.background
+    color: Commons.Color.background
     implicitWidth: Style.space(420)
     implicitHeight: Style.space(760)
     minimumSize: Qt.size(Style.space(320), Style.space(420))

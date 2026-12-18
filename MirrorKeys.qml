@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The keys beside the mirror: a strip of the phone's hardware keys drawn
@@ -229,8 +230,8 @@ Item {
     BorderSurface {
       id: card
       anchors.fill: parent
-      color: Util.alpha(Color.popups.background, 0.97)
-      borderSpec: Border.surfaceSpec("popups", "border", Color.popups.border, Math.max(1, Style.space(2)))
+      color: Util.alpha(Commons.Color.popups.background, 0.97)
+      borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2)))
       radius: Style.cornerRadius
 
       Column {
@@ -254,14 +255,14 @@ Item {
               anchors.centerIn: parent
               width: parent.width - Style.space(6)
               height: Math.max(1, Style.space(1))
-              color: Util.alpha(Color.popups.text, 0.25)
+              color: Util.alpha(Commons.Color.popups.text, 0.25)
             }
 
             Rectangle {
               visible: !row.isSep
               anchors.fill: parent
               radius: Style.space(6)
-              color: area.pressed ? Util.alpha(Color.accent, 0.35) : area.containsMouse ? Util.alpha(Color.popups.text, 0.14) : "transparent"
+              color: area.pressed ? Util.alpha(Commons.Color.accent, 0.35) : area.containsMouse ? Util.alpha(Commons.Color.popups.text, 0.14) : "transparent"
             }
 
             Text {
@@ -271,7 +272,7 @@ Item {
               text: row.isSep ? "" : String(row.modelData.glyph)
               font.family: Style.font.family
               font.pixelSize: Style.font.title
-              color: row.lit ? Color.urgent : Color.popups.text
+              color: row.lit ? Commons.Color.urgent : Commons.Color.popups.text
             }
 
             MouseArea {

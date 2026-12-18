@@ -83,6 +83,24 @@ class EveryQmlTextIsPlain(unittest.TestCase):
             self.assertNotIn("MarkdownText", text, name)
 
 
+
+class ThePaletteIsQualified(unittest.TestCase):
+    """Qt 6.12 (Omarchy 4.5 and later) has its own QtQuick `Color` type that
+    shadows the shell's palette singleton, and the marketplace delisted 1.13.0
+    for the bare form. The palette is `Commons.Color.*`, imported qualified."""
+
+    def test_no_bare_color(self):
+        for name in QML:
+            for n, line in enumerate(read(os.path.join(ROOT, name)).splitlines(), 1):
+                code = line.split("//", 1)[0]
+                self.assertIsNone(re.search(r"(?<![.\w$])Color\.", code), f"{name}:{n}: {line.strip()}")
+
+    def test_files_using_the_palette_import_commons_qualified(self):
+        for name in QML:
+            text = read(os.path.join(ROOT, name))
+            if "Commons.Color." in text:
+                self.assertIn("import qs.Commons as Commons", text, name)
+
 class TheHelperSpawnsChildrenInThreePlaces(unittest.TestCase):
     SPAWNERS = {"adb.py", "notify.py", "tools.py"}
 
@@ -129,7 +147,8 @@ class QmlNeverRunsAdb(unittest.TestCase):
     def test_process_commands_are_sh_exec_python(self):
         for name in QML:
             text = read(os.path.join(ROOT, name))
-            argvs = [m.group(1) for m in re.finditer(r"\[([^\]]*omarchy-android-dev[^\]]*)\]", text, re.S)]
+            # The helper's path, not the bare name: since 2.0.0 the plugin id contains it too.
+            argvs = [m.group(1) for m in re.finditer(r"\[([^\]]*/bin/omarchy-android-dev\"[^\]]*)\]", text, re.S)]
             if name in ("Service.qml", "Store.qml"):
                 self.assertTrue(argvs, f"{name}: no helper argv found")
             for argv in argvs:

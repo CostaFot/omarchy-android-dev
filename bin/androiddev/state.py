@@ -1,7 +1,9 @@
 """Where the helper keeps its files, and how it reads and writes them.
 
-State dir: ${XDG_STATE_HOME:-~/.local/state}/omarchy/costafot.android-dev/
+State dir: ${XDG_STATE_HOME:-~/.local/state}/omarchy/costafot.omarchy-android-dev/
 (override with OMARCHY_ANDROID_DEV_STATE_DIR; tests point it at a temp dir).
+Before 2.0.0 it was .../omarchy/costafot.android-dev/; the first run under
+the new id renames that folder to the new one when nothing is there yet.
 
 Rules, all of them from marketplace reviews of other plugins:
 - the directory is created 0700 and verified on every run: not a symlink,
@@ -23,7 +25,7 @@ import stat
 import tempfile
 import time
 
-from . import PLUGIN_ID, fmt
+from . import OLD_PLUGIN_ID, PLUGIN_ID, fmt
 
 
 class StateError(Exception):
@@ -35,12 +37,33 @@ def state_dir():
     if not d:
         base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
         d = os.path.join(base, "omarchy", PLUGIN_ID)
+        _adopt_old_dir(os.path.join(base, "omarchy", OLD_PLUGIN_ID), d)
     try:
         os.makedirs(d, mode=0o700, exist_ok=True)
     except OSError as e:
         raise StateError(f"cannot create the state directory {d}: {e.strerror}") from e
     _verify_dir(d)
     return d
+
+
+def _adopt_old_dir(old, new):
+    """Rename the state folder of the old id to the new one, once: only when
+    nothing exists under the new name and the old one is a plain directory
+    owned by this user. A symlink or anything else stays where it is."""
+    try:
+        if os.path.lexists(new):
+            return
+        st = os.lstat(old)
+    except OSError:
+        return
+    if not stat.S_ISDIR(st.st_mode):
+        return
+    if hasattr(os, "getuid") and st.st_uid != os.getuid():
+        return
+    try:
+        os.rename(old, new)
+    except OSError:
+        pass
 
 
 def _verify_dir(d):

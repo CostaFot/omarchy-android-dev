@@ -1,9 +1,11 @@
 # Publishing to the Omarchy plugin marketplace
 
-Written 2026-09-08. Status: **listed and verified** at
-https://plugins.omarchy.org/plugin.html?id=costafot.android-dev, from #5546
-at `91acdb8` (v1.13.0); `main` is no longer parked (see the Submission log
-at the end). This mirrors what was done for `costafot.markets`
+Written 2026-09-08. Status: **delisted on 14–16 December 2026, resubmission
+under a new id in progress** (board issue COS-378). The first listing,
+`costafot.android-dev` from #5546 at `91acdb8` (v1.13.0), was removed in the
+marketplace's QA sweep and that id is retired for good; 2.0.0 is the
+plugin as `costafot.omarchy-android-dev` and goes in as a new submission (see the
+Submission log at the end). This mirrors what was done for `costafot.markets`
 (`~/Work/omarchy-markets/PUBLISHING.md`, the short version) and
 `costafot.clippy` (`~/Work/omarchy-inappropriate-clippy/PUBLISHING.md`,
 the long one, with the form's fields and the prior art).
@@ -30,7 +32,7 @@ Marketplace repo: https://github.com/omacom/omarchy-plugin-marketplace
 5. A maintainer reviews by hand and labels `approved-and-verified`. The
    publication bot runs separately, in batches: it labels `listed`,
    comments the URL and closes the issue. The listing will be
-   https://plugins.omarchy.org/plugin.html?id=costafot.android-dev.
+   https://plugins.omarchy.org/plugin.html?id=costafot.omarchy-android-dev.
 
 ## The branch rule
 
@@ -97,7 +99,7 @@ What a maintainer will read, and what the notes below say up front:
   `127.0.0.1:5037`, to the device over USB, and to a phone's address on the
   LAN for wireless debugging; adb's mDNS discovery is multicast on that LAN.
   No internet, no accounts, no telemetry.
-- State in `~/.local/state/omarchy/costafot.android-dev/` (0700, checked on
+- State in `~/.local/state/omarchy/costafot.omarchy-android-dev/` (0700, checked on
   every run, atomic 0600 writes; the pairing PNG while a session runs).
   Config writes: only the plugin's own entry in `~/.config/omarchy/shell.json`
   on Save in the Settings page, one `updateEntryInline`.
@@ -124,6 +126,26 @@ reference is `docs/reference.md`, the session notes are an untracked
 `tests/test_tree.py` refuses a tracked agent-instruction file at any depth.
 The same reviewer had listed omarchy-markets with its `AGENTS.md` in place,
 so an update to that plugin will meet the rule too.
+
+## What gets a plugin delisted
+
+The marketplace's README has a "QA & Lifecycle Policy". It re-validates
+the default branch's HEAD on its own schedule, and a plugin is delisted when
+it fails that compatibility check and has had no upstream commit for long
+enough: 30 days for a `Compatibility failed`, 90 days for confirmed Omarchy
+4.5 / 4.6+ errors (`needs-fixes`). Stars never count; a listing with an open
+verification request is skipped. **A delisted id is retired for good**
+(`registry.json`'s `retiredPluginIds`), and the only way back is a fresh
+submission under a new id. Nobody files an issue or sends a notice first.
+
+Android Dev went in the sweep of 14–16 December 2026 (about 2,000 ids):
+`qt612-unqualified-color`, a bare `Color.*` in the QML, which Qt 6.12
+shadows with its own QtQuick `Color` type, and no commit on `main` since
+2026-09-08 (`next` had some until 2026-09-10, but the catalog reads `main`). The check lives
+in `site/assets/js/compat-check.js` of the marketplace repo
+(`checkQmlCompatibility`); `tests/test_tree.py` now refuses a bare `Color.`
+in any QML file. Two things keep it from happening again: the check is in
+the tests, and a release reaches `main` before 90 days pass without one.
 
 ## The form (first submission)
 
@@ -170,3 +192,11 @@ so an update to that plugin will meet the rule too.
   security audit. `main` is free again: the next release goes out the
   usual way, and the badge reads "Update unverified" until the listing is
   moved to the new commit.
+- 2026-12-14 to 16: delisted in the marketplace's QA sweep (the section
+  above); `costafot.android-dev` joined `retiredPluginIds`. Found
+  2026-12-18 while going through the board (COS-378). 2.0.0 on `next`
+  qualifies the palette, takes the id `costafot.omarchy-android-dev` (free in the
+  catalog and the retired list on 2026-12-18), moves an old install's state
+  folder over once, and the README has the remove-and-add for an existing
+  install. The resubmission is a new "Submit a plugin" issue, not a Verify:
+  the old listing is gone, and the repository URL is the same.

@@ -1,7 +1,8 @@
 # Publishing to the Omarchy plugin marketplace
 
-Written 2026-09-08. Status: **delisted on 14–16 December 2026, resubmission
-under a new id in progress** (board issue COS-378). The first listing,
+Written 2026-09-08. Status: **resubmitted as `costafot.omarchy-android-dev`
+in #18888, waiting on a maintainer** (board issue COS-378), after the first
+listing was delisted on 14–16 December 2026. The first listing,
 `costafot.android-dev` from #5546 at `91acdb8` (v1.13.0), was removed in the
 marketplace's QA sweep and that id is retired for good; 2.0.0 is the
 plugin as `costafot.omarchy-android-dev` and goes in as a new submission (see the
@@ -200,3 +201,14 @@ the tests, and a release reaches `main` before 90 days pass without one.
   folder over once, and the README has the remove-and-add for an existing
   install. The resubmission is a new "Submit a plugin" issue, not a Verify:
   the old listing is gone, and the repository URL is the same.
+- 2026-12-18: v2.0.0 tagged and released at
+  `a495a616b2c76b2972d6ae599710d0444d81410f`, `main` fast-forwarded onto
+  it, and filed as **#18888**
+  (https://github.com/omacom/omarchy-plugin-marketplace/issues/18888),
+  Developer Tools, bar + quickshell, suggested tag "android", with #5546's
+  maintainer notes plus a paragraph on the resubmission and the state
+  folder move. Both bots answered within a minute: validation passed, the
+  baseline `review-required` with the one `package-manager` capability and
+  no findings, as on #5546. The listing will be
+  https://plugins.omarchy.org/plugin.html?id=costafot.omarchy-android-dev;
+  the README's link to it goes on `next` once it is listed.
